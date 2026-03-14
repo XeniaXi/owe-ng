@@ -1,0 +1,121 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@layer base {
+  :root {
+    --green-primary: #1A5C2A;
+    --gold-primary: #FFC107;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-gray-50 text-gray-900 antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  /* Prevent horizontal scroll on mobile */
+  html, body {
+    overflow-x: hidden;
+  }
+}
+
+@layer components {
+  /* Brand button styles */
+  .btn-primary {
+    @apply bg-[#1A5C2A] text-white font-semibold rounded-xl px-6 py-3 
+           active:scale-95 transition-all duration-150 
+           disabled:opacity-50 disabled:cursor-not-allowed
+           shadow-sm hover:bg-green-700;
+  }
+
+  .btn-gold {
+    @apply bg-[#FFC107] text-gray-900 font-semibold rounded-xl px-6 py-3 
+           active:scale-95 transition-all duration-150
+           disabled:opacity-50 disabled:cursor-not-allowed
+           shadow-sm hover:bg-yellow-400;
+  }
+
+  .btn-outline {
+    @apply border-2 border-[#1A5C2A] text-[#1A5C2A] font-semibold rounded-xl px-6 py-3 
+           active:scale-95 transition-all duration-150
+           disabled:opacity-50 disabled:cursor-not-allowed
+           hover:bg-green-50;
+  }
+
+  .btn-danger {
+    @apply bg-red-600 text-white font-semibold rounded-xl px-6 py-3 
+           active:scale-95 transition-all duration-150
+           disabled:opacity-50 disabled:cursor-not-allowed
+           hover:bg-red-700;
+  }
+
+  /* Card */
+  .card {
+    @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-4;
+  }
+
+  /* Input */
+  .input {
+    @apply w-full border border-gray-300 rounded-xl px-4 py-3 text-base 
+           focus:outline-none focus:ring-2 focus:ring-[#1A5C2A] focus:border-transparent
+           placeholder:text-gray-400 transition-shadow;
+  }
+
+  /* Status badges */
+  .badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border;
+  }
+
+  /* Bottom nav safe area */
+  .nav-safe {
+    padding-bottom: env(safe-area-inset-bottom, 16px);
+  }
+}
+
+@layer utilities {
+  .text-green-brand {
+    color: #1A5C2A;
+  }
+
+  .bg-green-brand {
+    background-color: #1A5C2A;
+  }
+
+  .text-gold-brand {
+    color: #FFC107;
+  }
+
+  .bg-gold-brand {
+    background-color: #FFC107;
+  }
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Better tap targets on mobile */
+button, a, [role="button"] {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Loading skeleton animation */
+@keyframes shimmer {
+  0% { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 400px 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 8px;
+}

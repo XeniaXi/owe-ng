@@ -1,0 +1,181 @@
+// =====================================================
+// Owe.ng — Prisma Schema
+// Debt & Credit Tracker for Nigerian Market Traders
+// =====================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────
+// USER (Trader who owns the app account)
+// ─────────────────────────────────────────
+model User {
+  id          String   @id @default(cuid())
+  phone       String   @unique
+  name        String?
+  businessName String? @map("business_name")
+  pin         String?  // hashed PIN for extra security
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  customers   Customer[]
+  debts       Debt[]
+  otpSessions OtpSession[]
+
+  @@map("users")
+}
+
+// ─────────────────────────────────────────
+// OTP SESSION (for phone-based auth)
+// ─────────────────────────────────────────
+model OtpSession {
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  expiresAt DateTime @map("expires_at")
+  used      Boolean  @default(false)
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Optional: link to user if they exist
+  userId    String?  @map("user_id")
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([phone])
+  @@index([expiresAt])
+  @@map("otp_sessions")
+}
+
+// ─────────────────────────────────────────
+// CUSTOMER (The person who owes money)
+// ─────────────────────────────────────────
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  address   String?
+  notes     String?
+  isBlocked Boolean  @default(false) @map("is_blocked")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  debts     Debt[]
+  reminderLogs ReminderLog[]
+
+  // A user cannot have two customers with the same phone number
+  @@unique([userId, phone])
+  @@index([userId])
+  @@map("customers")
+}
+
+// ─────────────────────────────────────────
+// DEBT (The core record — what is owed)
+// ─────────────────────────────────────────
+model Debt {
+  id            String      @id @default(cuid())
+  amount        Decimal     @db.Decimal(12, 2)
+  amountPaid    Decimal     @default(0) @map("amount_paid") @db.Decimal(12, 2)
+  description   String?
+  dueDate       DateTime?   @map("due_date")
+  status        DebtStatus  @default(PENDING)
+  currency      String      @default("NGN")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  userId        String      @map("user_id")
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerId    String      @map("customer_id")
+  customer      Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  payments      Payment[]
+  reminderLogs  ReminderLog[]
+
+  @@index([userId])
+  @@index([customerId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("debts")
+}
+
+enum DebtStatus {
+  PENDING   // Nothing paid yet
+  PARTIAL   // Some amount paid
+  PAID      // Fully settled
+  OVERDUE   // Past due date, not paid
+  CANCELLED // Debt cancelled/forgiven
+}
+
+// ─────────────────────────────────────────
+// PAYMENT (Partial or full payment record)
+// ─────────────────────────────────────────
+model Payment {
+  id          String      @id @default(cuid())
+  amount      Decimal     @db.Decimal(12, 2)
+  method      PaymentMethod @default(CASH)
+  notes       String?
+  paidAt      DateTime    @default(now()) @map("paid_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  // Relations
+  debtId      String      @map("debt_id")
+  debt        Debt        @relation(fields: [debtId], references: [id], onDelete: Cascade)
+
+  @@index([debtId])
+  @@map("payments")
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  POS
+  USSD
+  MOBILE_MONEY
+  OTHER
+}
+
+// ─────────────────────────────────────────
+// REMINDER LOG (Track every message sent)
+// ─────────────────────────────────────────
+model ReminderLog {
+  id          String          @id @default(cuid())
+  channel     ReminderChannel
+  message     String
+  status      ReminderStatus  @default(PENDING)
+  providerRef String?         @map("provider_ref") // External provider message ID
+  error       String?
+  sentAt      DateTime?       @map("sent_at")
+  createdAt   DateTime        @default(now()) @map("created_at")
+
+  // Relations
+  debtId      String?         @map("debt_id")
+  debt        Debt?           @relation(fields: [debtId], references: [id])
+  customerId  String?         @map("customer_id")
+  customer    Customer?       @relation(fields: [customerId], references: [id])
+
+  @@index([debtId])
+  @@index([customerId])
+  @@map("reminder_logs")
+}
+
+enum ReminderChannel {
+  SMS
+  WHATSAPP
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+}
